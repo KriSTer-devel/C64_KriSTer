@@ -5,9 +5,9 @@ KV260 port of **Commodore 64** (`c64`) built on the [`KriSTer-devel`](https://gi
 ## Verification Status
 
 - **Category:** Computer
-- **Status:** **WIP — VIVADO IMPLEMENTATION IN PROGRESS**
-- **Live HDMI Output:** WIP — opl3_mem DRC MDRV-1 fix applied
-- **Test Media:** Pending bitstream completion *(no ROMs or BIOS files are included in this repository)*
+- **Status:** **BUILT — BITSTREAM READY (AWAITING LIVE HDMI TEST)**
+- **Live HDMI Output:** iecdrv_bitmem + opl3_mem xpm_memory_tdpram BRAM fixes applied; pending live HDMI capture
+- **Test Media:** Pending live KV260 HDMI verification *(no ROMs or BIOS files are included in this repository)*
 - **PLL:** VCO `945.833 MHz` (err `0.0017%`)
 
 ## Upstream Attribution

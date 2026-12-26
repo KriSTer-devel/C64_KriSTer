@@ -211,16 +211,68 @@ localparam RATIO = 1 << (ADDRESS_WIDTH1 - ADDRESS_WIDTH2);
 localparam DATA_WIDTH2 = DATA_WIDTH1 * RATIO;
 localparam RAM_DEPTH = 1 << ADDRESS_WIDTH2;
 
+`ifdef VERILATOR
 reg [RATIO-1:0] [DATA_WIDTH1-1:0] ram[0:RAM_DEPTH-1];
 initial $readmemh(INIT_FILE, ram);
-
-// Merged single-clock dual-port access (avoids Vivado DRC MDRV-1)
 always @(posedge clk) begin
 	if (we1) ram[addr1 / RATIO][addr1 % RATIO] <= data_in1;
 	if (we2) ram[addr2] <= data_in2;
 	data_out1 <= ram[addr1 / RATIO][addr1 % RATIO];
 	data_out2 <= ram[addr2];
 end
+`else
+wire [DATA_WIDTH1-1:0] xpm_douta;
+wire [DATA_WIDTH2-1:0] xpm_doutb;
+always @(*) begin
+	data_out1 = xpm_douta;
+	data_out2 = xpm_doutb;
+end
+xpm_memory_tdpram #(
+	.ADDR_WIDTH_A(ADDRESS_WIDTH1),
+	.ADDR_WIDTH_B(ADDRESS_WIDTH2),
+	.AUTO_SLEEP_TIME(0),
+	.BYTE_WRITE_WIDTH_A(DATA_WIDTH1),
+	.BYTE_WRITE_WIDTH_B(DATA_WIDTH2),
+	.CASCADE_HEIGHT(0),
+	.CLOCKING_MODE("common_clock"),
+	.ECC_MODE("no_ecc"),
+	.MEMORY_INIT_FILE(INIT_FILE),
+	.MEMORY_INIT_PARAM(""),
+	.MEMORY_OPTIMIZATION("true"),
+	.MEMORY_PRIMITIVE("block"),
+	.MEMORY_SIZE((1 << ADDRESS_WIDTH1) * DATA_WIDTH1),
+	.MESSAGE_CONTROL(0),
+	.READ_DATA_WIDTH_A(DATA_WIDTH1),
+	.READ_DATA_WIDTH_B(DATA_WIDTH2),
+	.READ_LATENCY_A(1),
+	.READ_LATENCY_B(1),
+	.READ_RESET_VALUE_A("0"),
+	.READ_RESET_VALUE_B("0"),
+	.RST_MODE_A("SYNC"),
+	.RST_MODE_B("SYNC"),
+	.SIM_ASSERT_CHK(0),
+	.USE_EMBEDDED_CONSTRAINT(0),
+	.USE_MEM_INIT(1),
+	.WAKEUP_TIME("disable_sleep"),
+	.WRITE_DATA_WIDTH_A(DATA_WIDTH1),
+	.WRITE_DATA_WIDTH_B(DATA_WIDTH2),
+	.WRITE_MODE_A("no_change"),
+	.WRITE_MODE_B("no_change")
+) u_opl3_mem_xpm (
+	.clka(clk), .clkb(clk),
+	.ena(1'b1), .enb(1'b1),
+	.wea(we1), .web(we2),
+	.addra(addr1), .addrb(addr2),
+	.dina(data_in1), .dinb(data_in2),
+	.douta(xpm_douta), .doutb(xpm_doutb),
+	.rsta(1'b0), .rstb(1'b0),
+	.regcea(1'b1), .regceb(1'b1),
+	.sleep(1'b0),
+	.injectdbiterra(1'b0), .injectdbiterrb(1'b0),
+	.injectsbiterra(1'b0), .injectsbiterrb(1'b0),
+	.dbiterra(), .dbiterrb(), .sbiterra(), .sbiterrb()
+);
+`endif
 
 endmodule
 

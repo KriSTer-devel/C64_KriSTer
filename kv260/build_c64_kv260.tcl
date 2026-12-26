@@ -89,6 +89,7 @@ set rtl_files [list \
   "$repo_root/rtl/p54_math.sv" \
 ]
 add_files -norecurse $rtl_files
+add_files -norecurse "$repo_root/rtl/opl3prg.mem"
 foreach f [get_files -filter {FILE_TYPE == Verilog && NAME !~ *bd_wrapper.v}] {
   set fh [open $f r]; set ftxt [read $fh]; close $fh
   regsub -all -line {//.*$} $ftxt "" ftxt_nc
@@ -161,6 +162,7 @@ puts $xfh {set_clock_groups -asynchronous -group [get_clocks -of_objects [get_pi
 puts $xfh {set core_clks [get_clocks -quiet -of_objects [get_pins -quiet -hier *u_core_emu*/u_mmcm/CLKOUT*]]}
 puts $xfh {if {[llength $core_clks] > 0} { set_clock_groups -asynchronous -group [get_clocks -of_objects [get_pins -hier *u_clk_rst/u_mmcm/CLKOUT0]] -group $core_clks }}
 puts $xfh {if {[llength $core_clks] > 0} { set_clock_groups -asynchronous -group [get_clocks -of_objects [get_pins -hier *u_clk_rst/u_mmcm_dp/CLKOUT0]] -group $core_clks }}
+puts $xfh {set_property ALLOW_COMBINATORIAL_LOOPS TRUE [get_nets -quiet -hier *rom_kbb*]}
 close $xfh
 add_files -fileset constrs_1 -norecurse $xdc_clk
 launch_runs synth_1 -jobs 4
@@ -170,6 +172,7 @@ set tmpl_dcp_src "$build_dir/$proj_name.runs/mister_c64_kv260_bd_template_0_0_sy
 set tmpl_dcp_dst "$build_dir/$proj_name.gen/sources_1/bd/mister_c64_kv260_bd/ip/mister_c64_kv260_bd_template_0_0/mister_c64_kv260_bd_template_0_0.dcp"
 if { [file exists $tmpl_dcp_src] && ![file exists $tmpl_dcp_dst] } { file copy -force $tmpl_dcp_src $tmpl_dcp_dst; add_files -norecurse $tmpl_dcp_src }
 set_property STEPS.WRITE_BITSTREAM.ARGS.BIN_FILE true [get_runs impl_1]
+catch { set_property ALLOW_COMBINATORIAL_LOOPS TRUE [get_nets -hier *rom_kbb*] }
 launch_runs impl_1 -to_step write_bitstream -jobs 4
 wait_on_run impl_1
 if { [get_property PROGRESS [get_runs impl_1]] != "100%" } { error "impl_1 failed for c64" }

@@ -70,17 +70,17 @@ endmodule
 
 module iecdrv_bitmem #(parameter ADDRWIDTH)
 (
-	input	                     clock_a,
-	input	     [ADDRWIDTH-1:0] address_a,
-	input	               [7:0] data_a,
-	input	                     wren_a,
-	output               [7:0] q_a,
+	input                        clock_a,
+	input        [ADDRWIDTH-1:0] address_a,
+	input                  [7:0] data_a,
+	input                        wren_a,
+	output wire            [7:0] q_a,
 
-	input	                     clock_b,
-	input	     [ADDRWIDTH+2:0] address_b,
-	input	                     data_b,
-	input	                     wren_b,
-	output                     q_b
+	input                        clock_b,
+	input        [ADDRWIDTH+2:0] address_b,
+	input                        data_b,
+	input                        wren_b,
+	output wire                  q_b
 );
 
 reg                 wren_a_d;
@@ -95,44 +95,81 @@ end
 reg                 wren_b_d;
 reg [ADDRWIDTH+2:0] address_b_d;
 reg                 data_b_d;
-reg           [2:0] b_sel_q;
 always @(posedge clock_b) begin
 	wren_b_d    <= wren_b;
 	address_b_d <= address_b;
 	data_b_d    <= data_b;
-	b_sel_q     <= address_b_d[2:0];
 end
 
-wire [7:0] q_a_bits;
-wire [7:0] q_b_bits;
-genvar b;
-generate
-	for (b = 0; b < 8; b = b + 1) begin : bit_ram
-		reg ram[0:(1<<ADDRWIDTH)-1];
-		reg qa_r, qb_r;
-		always @(posedge clock_a) begin
-			if (wren_a_d) begin
-				ram[address_a_d] <= data_a_d[b];
-				qa_r <= data_a_d[b];
-			end else begin
-				qa_r <= ram[address_a_d];
-			end
-		end
-		always @(posedge clock_b) begin
-			if (wren_b_d && (address_b_d[2:0] == b[2:0])) begin
-				ram[address_b_d[ADDRWIDTH+2:3]] <= data_b_d;
-				qb_r <= data_b_d;
-			end else begin
-				qb_r <= ram[address_b_d[ADDRWIDTH+2:3]];
-			end
-		end
-		assign q_a_bits[b] = qa_r;
-		assign q_b_bits[b] = qb_r;
-	end
-endgenerate
-
-assign q_a = q_a_bits;
-assign q_b = q_b_bits[b_sel_q];
+`ifdef VERILATOR
+reg [7:0] ram[1<<ADDRWIDTH];
+reg [7:0] qa_r;
+reg       qb_r;
+assign q_a = qa_r;
+assign q_b = qb_r;
+always @(posedge clock_a) begin
+	if (wren_a_d) begin ram[address_a_d] <= data_a_d; qa_r <= data_a_d; end
+	else qa_r <= ram[address_a_d];
+end
+always @(posedge clock_b) begin
+	if (wren_b_d) begin ram[address_b_d[ADDRWIDTH+2:3]][address_b_d[2:0]] <= data_b_d; qb_r <= data_b_d; end
+	else qb_r <= ram[address_b_d[ADDRWIDTH+2:3]][address_b_d[2:0]];
+end
+`else
+xpm_memory_tdpram #(
+	.ADDR_WIDTH_A        (ADDRWIDTH),
+	.ADDR_WIDTH_B        (ADDRWIDTH + 3),
+	.AUTO_SLEEP_TIME     (0),
+	.BYTE_WRITE_WIDTH_A  (8),
+	.BYTE_WRITE_WIDTH_B  (1),
+	.CLOCKING_MODE       ("independent_clock"),
+	.ECC_MODE            ("no_ecc"),
+	.MEMORY_INIT_FILE    ("none"),
+	.MEMORY_INIT_PARAM   ("0"),
+	.MEMORY_OPTIMIZATION ("true"),
+	.MEMORY_PRIMITIVE    ("block"),
+	.MEMORY_SIZE         ((1 << ADDRWIDTH) * 8),
+	.MESSAGE_CONTROL     (0),
+	.READ_DATA_WIDTH_A   (8),
+	.READ_DATA_WIDTH_B   (1),
+	.READ_LATENCY_A      (1),
+	.READ_LATENCY_B      (1),
+	.READ_RESET_VALUE_A  ("0"),
+	.READ_RESET_VALUE_B  ("0"),
+	.USE_MEM_INIT        (0),
+	.WAKEUP_TIME         ("disable_sleep"),
+	.WRITE_DATA_WIDTH_A  (8),
+	.WRITE_DATA_WIDTH_B  (1),
+	.WRITE_MODE_A        ("write_first"),
+	.WRITE_MODE_B        ("write_first")
+) u_bitmem_bram (
+	.clka           (clock_a),
+	.ena            (1'b1),
+	.wea            (wren_a_d),
+	.addra          (address_a_d),
+	.dina           (data_a_d),
+	.douta          (q_a),
+	.rsta           (1'b0),
+	.regcea         (1'b1),
+	.sleep          (1'b0),
+	.injectsbiterra (1'b0),
+	.injectdbiterra (1'b0),
+	.sbiterra       (),
+	.dbiterra       (),
+	.clkb           (clock_b),
+	.enb            (1'b1),
+	.web            (wren_b_d),
+	.addrb          (address_b_d),
+	.dinb           (data_b_d),
+	.doutb          (q_b),
+	.rstb           (1'b0),
+	.regceb         (1'b1),
+	.injectsbiterrb (1'b0),
+	.injectdbiterrb (1'b0),
+	.sbiterrb       (),
+	.dbiterrb       ()
+);
+`endif
 
 endmodule
 
