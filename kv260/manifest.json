@@ -1,0 +1,23 @@
+{
+  "core_id": "c64",
+  "krister_repo": "https://github.com/KriSTer-devel/C64_KriSTer",
+  "name": "Commodore 64",
+  "category": "Computer",
+  "upstream_repo": "https://github.com/MiSTer-devel/C64_MiSTer.git",
+  "upstream_commit": "ba3d7934d4e1720af0115244e34425f0e2e8f4b5",
+  "template_repo": "https://github.com/KriSTer-devel/Template_KriSTer",
+  "main_repo": "https://github.com/KriSTer-devel/Main_KriSTer",
+  "vivado_tcl": "kv260/build_c64_kv260.tcl",
+  "rtl_file_count": 31,
+  "pll": {
+    "vco_mhz": 945.833,
+    "err_pct": 0.0017,
+    "mult_f": 56.75,
+    "divclk_divide": 3,
+    "clk0_divide_f": 20.0,
+    "clk1_divide": 15,
+    "clk2_divide": 30
+  },
+  "verification_status": "WIP \u2014 VIVADO IMPLEMENTATION IN PROGRESS",
+  "hdmi_status": "WIP \u2014 opl3_mem DRC MDRV-1 fix applied"
+}
